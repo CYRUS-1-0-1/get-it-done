@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0A0A0A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="GET IT DONE">
+<meta name="description" content="The most persistent task reminder app. No excuses.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.svg">
+<title>GET IT DONE</title>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #FF1A1A;
+    --yellow: #FFE000;
+    --black: #0A0A0A;
+    --white: #F5F5F0;
+    --grey: #141414;
+    --grey2: #1E1E1E;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    overscroll-behavior: none;
+  }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  @keyframes shake {
+    0%,100% { transform: translateX(0) rotate(0); }
+    15%,45%,75% { transform: translateX(-6px) rotate(-0.8deg); }
+    30%,60%,90% { transform: translateX(6px) rotate(0.8deg); }
+  }
+
+  @keyframes flashRed {
+    0%,100% { background: var(--black); }
+    25%,75% { background: #200000; }
+    50% { background: #330000; }
+  }
+
+  @keyframes ticker {
+    0% { transform: translateX(100vw); }
+    100% { transform: translateX(-100%); }
+  }
+
+  @keyframes blink {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  @keyframes popIn {
+    0% { transform: scale(0.85) translateY(10px); opacity: 0; }
+    60% { transform: scale(1.03); }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+  }
+
+  @keyframes slideDown {
+    from { transform: translateY(-20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  @keyframes pulseRing {
+    0% { box-shadow: 0 0 0 0 rgba(255,26,26,0.6); }
+    70% { box-shadow: 0 0 0 12px rgba(255,26,26,0); }
+    100% { box-shadow: 0 0 0 0 rgba(255,26,26,0); }
+  }
+
+  @keyframes scanline {
+    0% { top: -4px; }
+    100% { top: 100%; }
+  }
+
+  /* TICKER */
+  .ticker-wrap {
+    background: var(--red);
+    height: 36px;
+    overflow: hidden;
+    border-bottom: 3px solid var(--yellow);
+    display: flex;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .ticker-inner {
+    display: inline-block;
+    white-space: nowrap;
+    animation: ticker 22s linear infinite;
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 13px;
+    letter-spacing: 3px;
+    color: var(--black);
+  }
+
+  /* SHAME BANNER */
+  .shame-banner {
+    background: var(--yellow);
+    color: var(--black);
+    text-align: center;
+    padding: 9px 16px;
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 12px;
+    letter-spacing: 2px;
+    animation: blink 1.5s infinite;
+    transform: translateY(-100%);
+    transition: transform 0.3s ease;
+    position: relative;
+    z-index: 40;
+  }
+
+  .shame-banner.visible { transform: translateY(0); }
+
+  /* SHAME MESSAGE CARD */
+  .shame-card {
+    margin: 12px 16px;
+    background: var(--grey2);
+    border-left: 4px solid var(--red);
+    border-radius: 0 10px 10px 0;
+    padding: 14px 16px;
+    animation: slideDown 0.35s ease;
+    display: none;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .shame-card::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--red), transparent);
+    animation: scanline 2s linear infinite;
+  }
+
+  .shame-card.visible { display: block; }
+
+  .shame-card-label {
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--red);
+    margin-bottom: 6px;
+  }
+
+  .shame-card-text {
+    font-size: 13px;
+    line-height: 1.65;
+    color: #ddd;
+  }
+
+  /* MAIN */
+  main {
+    max-width: 500px;
+    margin: 0 auto;
+    padding: 16px 16px 140px;
+  }
+
+  /* INPUT */
+  .section-label {
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--red);
+    margin-bottom: 10px;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+
+  .task-input {
+    flex: 1;
+    background: var(--grey2);
+    border: 2px solid #2a2a2a;
+    border-radius: 10px;
+    padding: 14px 16px;
+    color: var(--white);
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+
+  .task-input:focus { border-color: var(--red); }
+  .task-input::placeholder { color: #444; }
+
+  .add-btn {
+    background: var(--red);
+    border: none;
+    border-radius: 10px;
+    width: 52px;
+    color: var(--white);
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 26px;
+    cursor: pointer;
+    flex-shrink: 0;
+    animation: pulseRing 2s infinite;
+    transition: transform 0.1s;
+  }
+
+  .add-btn:active { transform: scale(0.92); }
+
+  /* TASKS */
+  .tasks-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .task-count {
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: #444;
+  }
+
+  .task-count b { color: var(--red); }
+
+  .tasks-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .task-card {
+    background: var(--grey2);
+    border: 2px solid #1f1f1f;
+    border-radius: 12px;
+    padding: 14px 14px 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    animation: popIn 0.3s ease forwards;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .task-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4px;
+    background: var(--red);
+    border-radius: 12px 0 0 12px;
+    transition: background 0.3s;
+  }
+
+  .task-card.overdue {
+    border-color: rgba(255,26,26,0.3);
+  }
+
+  .task-card.overdue::before { background: var(--yellow); }
+
+  .task-card.shaking { animation: shake 0.55s ease; }
+
+  .check-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 2px solid #333;
+    background: none;
+    color: transparent;
+    cursor: pointer;
+    flex-shrink: 0;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .check-btn:hover, .check-btn:active {
+    border-color: #22c55e;
+    color: #22c55e;
+    background: rgba(34,197,94,0.1);
+  }
+
+  .task-info { flex: 1; min-width: 0; }
+
+  .task-name {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.3;
+    word-break: break-word;
+    margin-bottom: 5px;
+  }
+
+  .task-tags {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .tag {
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: #555;
+  }
+
+  .tag.red {
+    color: var(--red);
+    animation: blink 1s infinite;
+    font-weight: bold;
+  }
+
+  .del-btn {
+    background: none;
+    border: none;
+    color: #333;
+    font-size: 18px;
+    cursor: pointer;
+    flex-shrink: 0;
+    padding: 4px 6px;
+    transition: color 0.2s;
+    line-height: 1;
+  }
+
+  .del-btn:active { color: var(--red); }
+
+  /* EMPTY */
+  .empty {
+    text-align: center;
+    padding: 64px 20px;
+  }
+
+  .empty-icon { font-size: 52px; margin-bottom: 14px; }
+
+  .empty h3 {
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 18px;
+    color: #2a2a2a;
+    margin-bottom: 6px;
+    letter-spacing: 2px;
+  }
+
+  .empty p { font-size: 11px; color: #333; letter-spacing: 2px; }
+
+  /* STATS BAR */
+  .stats-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0; right: 0;
+    background: var(--grey);
+    border-top: 2px solid #1f1f1f;
+    padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    z-index: 100;
+  }
+
+  .stat { text-align: center; }
+
+  .stat-num {
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 24px;
+    line-height: 1;
+    color: var(--white);
+  }
+
+  .stat-num.danger { color: var(--red); }
+  .stat-num.success { color: #22c55e; }
+
+  .stat-lbl {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: #444;
+    margin-top: 3px;
+  }
+
+  .divider {
+    width: 1px;
+    height: 32px;
+    background: #222;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    top: 50px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-80px);
+    background: var(--red);
+    color: var(--white);
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 13px;
+    letter-spacing: 1px;
+    padding: 11px 20px;
+    border-radius: 100px;
+    z-index: 999;
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    white-space: nowrap;
+    pointer-events: none;
+    max-width: 90vw;
+    text-align: center;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.green { background: #166534; }
+
+  /* FLASH */
+  body.flash { animation: flashRed 0.5s ease 2; }
+
+  /* NOTIF PERMISSION PROMPT */
+  .notif-prompt {
+    background: var(--grey2);
+    border: 2px solid var(--red);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin: 0 16px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    animation: slideDown 0.3s ease;
+  }
+
+  .notif-prompt p { font-size: 12px; color: #aaa; flex: 1; line-height: 1.5; }
+  .notif-prompt p b { color: var(--white); }
+
+  .notif-btn {
+    background: var(--red);
+    border: none;
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--white);
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 12px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .notif-prompt.hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="ticker-wrap">
+  <span class="ticker-inner">
+    🔥 NO EXCUSES &nbsp;•&nbsp; GET IT DONE &nbsp;•&nbsp; STOP PROCRASTINATING &nbsp;•&nbsp; YOUR FUTURE SELF IS WATCHING &nbsp;•&nbsp; MOVE &nbsp;•&nbsp; DISCIPLINE BUILDS DESTINY &nbsp;•&nbsp; DO IT NOW &nbsp;•&nbsp; NO DAYS OFF &nbsp;•&nbsp; 🔥 NO EXCUSES &nbsp;•&nbsp; GET IT DONE &nbsp;•&nbsp;
+  </span>
+</div>
+
+<div class="shame-banner" id="shameBanner">⚠️ YOU STILL HAVE UNFINISHED TASKS. WHAT ARE YOU DOING? ⚠️</div>
+
+<div class="shame-card" id="shameCard">
+  <div class="shame-card-label">⚡ REALITY CHECK</div>
+  <div class="shame-card-text" id="shameText"></div>
+</div>
+
+<div class="notif-prompt" id="notifPrompt">
+  <p><b>Enable notifications</b> so this app can haunt you even when it's closed.</p>
+  <button class="notif-btn" onclick="requestNotifPermission()">ENABLE</button>
+</div>
+
+<main>
+  <div class="section-label">// NEW TASK</div>
+  <div class="input-row">
+    <input class="task-input" id="taskInput" type="text" placeholder="What needs to get done..." maxlength="100" autocomplete="off">
+    <button class="add-btn" id="addBtn" onclick="addTask()">+</button>
+  </div>
+
+  <div class="tasks-header">
+    <div class="section-label">// THE LIST</div>
+    <div class="task-count"><b id="pendingNum">0</b> PENDING</div>
+  </div>
+
+  <div class="tasks-list" id="tasksList"></div>
+
+  <div class="empty" id="emptyState">
+    <div class="empty-icon">😤</div>
+    <h3>NOTHING HERE</h3>
+    <p>ADD A TASK AND GET TO WORK</p>
+  </div>
+</main>
+
+<div class="stats-bar">
+  <div class="stat">
+    <div class="stat-num danger" id="sNum">0</div>
+    <div class="stat-lbl">PENDING</div>
+  </div>
+  <div class="divider"></div>
+  <div class="stat">
+    <div class="stat-num success" id="dNum">0</div>
+    <div class="stat-lbl">CRUSHED</div>
+  </div>
+  <div class="divider"></div>
+  <div class="stat">
+    <div class="stat-num" id="rNum">0</div>
+    <div class="stat-lbl">REMINDERS</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────
+let tasks     = JSON.parse(localStorage.getItem('gid_tasks') || '[]');
+let doneCount = +localStorage.getItem('gid_done') || 0;
+let remCount  = +localStorage.getItem('gid_rem')  || 0;
+let swReg     = null;
+
+const SHAME = [
+  "Bro. It's still there. Just sitting there. Judging you.",
+  "You added this yourself. YOU. And you still haven't done it.",
+  "Every second you wait, someone else is out here getting things done.",
+  "Your potential is embarrassed on your behalf right now.",
+  "God gave you 24 hours today. What are you doing with them?",
+  "You said you'd do it. You literally said that. Do it.",
+  "The version of you that finishes things is waiting. Are you coming?",
+  "Stop letting tasks pile up like unanswered prayers.",
+  "A leader who can't manage his own tasks… we can do better.",
+  "Discipline is choosing what you want MOST over what you want NOW.",
+  "The campus ministry needs a leader who finishes things. Start here.",
+  "Future-you is either thanking or cursing present-you. Choose wisely.",
+  "This task has been waiting longer than it deserves.",
+  "Still not done? Come on. You're better than this.",
+  "Reminder number — doesn't matter. Just DO the thing.",
+];
+
+const DONE_MSGS = [
+  "FINALLY. 🔥", "LET'S GO! ✅", "ONE DOWN. KEEP GOING. 💪",
+  "BEAST. 🏆", "THAT'S THE ONE. ⚡", "EARNED. NOW DO THE NEXT ONE. 😤",
+];
+
+let shameIdx = 0;
+let intervalId = null;
+let notifEnabled = false;
+
+// ─── UTILS ──────────────────────────────────────────────────────────
+function save() {
+  localStorage.setItem('gid_tasks', JSON.stringify(tasks));
+  localStorage.setItem('gid_done', doneCount);
+  localStorage.setItem('gid_rem', remCount);
+}
+
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function timeSince(ms) {
+  const m = Math.floor((Date.now() - ms) / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  return `${Math.floor(h/24)}d ago`;
+}
+
+function toast(msg, green = false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (green ? ' green' : '');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.className = 'toast' + (green ? ' green' : ''), 2600);
+}
+
+// ─── RENDER ─────────────────────────────────────────────────────────
+function render() {
+  const list    = document.getElementById('tasksList');
+  const empty   = document.getElementById('emptyState');
+  const pending = tasks.length;
+
+  document.getElementById('pendingNum').textContent = pending;
+  document.getElementById('sNum').textContent = pending;
+  document.getElementById('dNum').textContent = doneCount;
+  document.getElementById('rNum').textContent = remCount;
+
+  if (pending === 0) {
+    list.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+
+  empty.style.display = 'none';
+
+  list.innerHTML = tasks.map(t => {
+    const age = Date.now() - t.added;
+    const overdue = age > 30 * 60000;
+    return `
+      <div class="task-card ${overdue ? 'overdue' : ''}" id="tc-${t.id}">
+        <button class="check-btn" onclick="complete(${t.id})">✓</button>
+        <div class="task-info">
+          <div class="task-name">${esc(t.name)}</div>
+          <div class="task-tags">
+            <span class="tag">Added ${timeSince(t.added)}</span>
+            ${overdue ? '<span class="tag red">⚠ OVERDUE</span>' : ''}
+            ${t.rems > 0 ? `<span class="tag">Nagged ${t.rems}×</span>` : ''}
+          </div>
+        </div>
+        <button class="del-btn" onclick="deleteTask(${t.id})">✕</button>
+      </div>`;
+  }).join('');
+}
+
+// ─── TASK ACTIONS ────────────────────────────────────────────────────
+function addTask() {
+  const inp = document.getElementById('taskInput');
+  const name = inp.value.trim();
+  if (!name) { inp.focus(); return; }
+
+  tasks.push({ id: Date.now(), name, added: Date.now(), rems: 0 });
+  save(); inp.value = '';
+  render();
+  startNagging();
+  toast('TASK ADDED. NOW GO DO IT. 🔥');
+}
+
+function complete(id) {
+  tasks = tasks.filter(t => t.id !== id);
+  doneCount++;
+  save(); render();
+  toast(DONE_MSGS[Math.floor(Math.random() * DONE_MSGS.length)], true);
+  if (tasks.length === 0) stopNagging();
+}
+
+function deleteTask(id) {
+  tasks = tasks.filter(t => t.id !== id);
+  save(); render();
+  if (tasks.length === 0) stopNagging();
+}
+
+// ─── NAGGING ENGINE ──────────────────────────────────────────────────
+function nag() {
+  if (tasks.length === 0) { stopNagging(); return; }
+
+  remCount++;
+  tasks.forEach(t => t.rems++);
+  save();
+
+  // Shake cards
+  tasks.forEach(t => {
+    const el = document.getElementById('tc-' + t.id);
+    if (!el) return;
+    el.classList.remove('shaking');
+    void el.offsetWidth;
+    el.classList.add('shaking');
+    setTimeout(() => el.classList.remove('shaking'), 600);
+  });
+
+  // Flash body
+  document.body.classList.remove('flash');
+  void document.body.offsetWidth;
+  document.body.classList.add('flash');
+  setTimeout(() => document.body.classList.remove('flash'), 1000);
+
+  // Shame message
+  const msg = SHAME[shameIdx++ % SHAME.length];
+  document.getElementById('shameText').textContent = msg;
+  document.getElementById('shameCard').classList.add('visible');
+  document.getElementById('shameBanner').classList.add('visible');
+
+  // Vibrate
+  if (navigator.vibrate) navigator.vibrate([400, 100, 400, 100, 600]);
+
+  // Push notification
+  pushNotif(msg);
+
+  render();
+}
+
+function startNagging() {
+  if (intervalId || tasks.length === 0) return;
+  intervalId = setInterval(nag, 2 * 60 * 1000); // every 2 min
+}
+
+function stopNagging() {
+  clearInterval(intervalId);
+  intervalId = null;
+  document.getElementById('shameCard').classList.remove('visible');
+  document.getElementById('shameBanner').classList.remove('visible');
+}
+
+// ─── NOTIFICATIONS ───────────────────────────────────────────────────
+function pushNotif(msg) {
+  if (Notification.permission !== 'granted') return;
+  try {
+    if (swReg) {
+      swReg.showNotification('⚠️ GET IT DONE', {
+        body: msg,
+        icon: 'icon-192.svg',
+        badge: 'icon-192.svg',
+        vibrate: [400, 100, 400],
+        tag: 'gid-nag',
+        renotify: true,
+      });
+    } else {
+      new Notification('⚠️ GET IT DONE', { body: msg, icon: 'icon-192.svg' });
+    }
+  } catch(e) {}
+}
+
+async function requestNotifPermission() {
+  const result = await Notification.requestPermission();
+  notifEnabled = result === 'granted';
+  document.getElementById('notifPrompt').classList.add('hidden');
+  if (notifEnabled) toast('NOTIFICATIONS ON. NO HIDING NOW. 🔔');
+}
+
+// ─── SERVICE WORKER ──────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js')
+    .then(reg => { swReg = reg; })
+    .catch(() => {});
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────
+document.getElementById('taskInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addTask();
+});
+
+// Show/hide notif prompt
+if ('Notification' in window) {
+  if (Notification.permission === 'granted') {
+    notifEnabled = true;
+    document.getElementById('notifPrompt').classList.add('hidden');
+  } else if (Notification.permission === 'denied') {
+    document.getElementById('notifPrompt').classList.add('hidden');
+  }
+}
+
+render();
+if (tasks.length > 0) startNagging();
+</script>
+</body>
+</html>
